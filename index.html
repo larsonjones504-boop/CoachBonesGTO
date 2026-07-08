@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Range Rail">
+<meta name="theme-color" content="#0A2B21">
+<title>Range Rail — Poker Trainer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230F3D2E'/%3E%3Cpath d='M32 12c8 10 18 16 18 26a10 10 0 0 1-16 8v6h-4v-6a10 10 0 0 1-16-8c0-10 10-16 18-26z' fill='%23D4AF37'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --felt-dark:#0A2B21;
+    --felt:#0F3D2E;
+    --felt-light:#175B41;
+    --cream:#F2EDE1;
+    --gold:#D4AF37;
+    --gold-soft:rgba(212,175,55,.16);
+    --crimson:#C0392B;
+    --ink:#16211D;
+    --good:#3F8F5E;
+    --bad:#C0392B;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(ellipse at 50% 0%, var(--felt-light), var(--felt) 55%, var(--felt-dark) 100%);
+    color:var(--cream);
+    min-height:100%;
+    padding-bottom:calc(76px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{max-width:520px;margin:0 auto;padding:18px 16px 8px;}
+  h1,h2,h3{margin:0;font-weight:800;letter-spacing:.2px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .brand{display:flex;align-items:center;gap:8px;}
+  .brand .mark{font-size:22px;color:var(--gold);}
+  .brand h1{font-size:19px;}
+  .chip{
+    display:flex;align-items:center;gap:6px;
+    background:linear-gradient(155deg,#e9c85a,var(--gold) 60%,#8a7228);
+    color:var(--ink);font-weight:800;font-size:13px;
+    padding:6px 12px;border-radius:999px;
+    box-shadow:0 2px 0 rgba(0,0,0,.25) inset, 0 2px 6px rgba(0,0,0,.35);
+  }
+  .sub{color:rgba(242,237,225,.65);font-size:13px;margin-top:2px;}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px;}
+  .tile{
+    background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
+    border:1px solid rgba(212,175,55,.25);
+    border-radius:16px;padding:16px 14px;text-align:left;cursor:pointer;
+    color:var(--cream);font-family:inherit;
+  }
+  .tile:active{background:rgba(212,175,55,.14);}
+  .tile .ic{font-size:24px;display:block;margin-bottom:8px;}
+  .tile b{font-size:15px;display:block;}
+  .tile span{font-size:12px;color:rgba(242,237,225,.6);}
+
+  .card-face{
+    width:58px;height:82px;background:var(--cream);border-radius:9px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    box-shadow:0 4px 10px rgba(0,0,0,.35);
+    font-weight:800;
+  }
+  .card-face .r{font-size:20px;line-height:1;color:var(--ink);}
+  .card-face .s{font-size:20px;line-height:1;margin-top:2px;}
+  .red{color:var(--crimson) !important;}
+  .hand-row{display:flex;gap:10px;justify-content:center;margin:22px 0 6px;}
+
+  .scenario{
+    background:rgba(0,0,0,.18);border:1px solid rgba(212,175,55,.22);
+    border-radius:18px;padding:18px;margin-top:8px;
+  }
+  .scenario-title{text-align:center;font-size:13px;letter-spacing:.5px;text-transform:uppercase;color:rgba(242,237,225,.6);margin-bottom:4px;}
+  .scenario-main{text-align:center;font-size:17px;font-weight:700;margin-top:6px;}
+  .scenario-meta{text-align:center;font-size:13px;color:rgba(242,237,225,.7);margin-top:4px;}
+
+  .options{display:flex;flex-direction:column;gap:10px;margin-top:18px;}
+  .opt-row{display:flex;gap:10px;}
+  button.answer{
+    flex:1;padding:14px 10px;border-radius:14px;border:1px solid rgba(242,237,225,.25);
+    background:rgba(242,237,225,.08);color:var(--cream);font-size:15px;font-weight:700;
+    font-family:inherit;
+  }
+  button.answer.fold{background:rgba(242,237,225,.05);color:rgba(242,237,225,.75);}
+  button.answer.gold{background:linear-gradient(155deg,#e9c85a,var(--gold) 65%,#a5872f);color:var(--ink);border:none;}
+  button.answer:disabled{opacity:.55;}
+  button.answer.correctPick{outline:2px solid var(--good);}
+  button.answer.wrongPick{outline:2px solid var(--bad);}
+
+  .feedback{margin-top:16px;padding:14px 16px;border-radius:14px;font-size:14px;line-height:1.45;}
+  .feedback.good{background:rgba(63,143,94,.18);border:1px solid rgba(63,143,94,.5);}
+  .feedback.bad{background:rgba(192,57,43,.18);border:1px solid rgba(192,57,43,.5);}
+  .feedback b{display:block;margin-bottom:4px;font-size:15px;}
+
+  .next-btn{
+    width:100%;margin-top:16px;padding:14px;border-radius:14px;border:none;
+    background:var(--gold);color:var(--ink);font-weight:800;font-size:15px;font-family:inherit;
+  }
+  .back-link{background:none;border:none;color:rgba(242,237,225,.6);font-size:13px;font-family:inherit;padding:6px 0 14px;}
+
+  .stats-list{margin-top:14px;display:flex;flex-direction:column;gap:10px;}
+  .stat-row{display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.16);border:1px solid rgba(212,175,55,.2);padding:12px 14px;border-radius:12px;font-size:14px;}
+  .stat-row b{color:var(--gold);}
+  .reset-btn{margin-top:16px;background:none;border:1px solid rgba(242,237,225,.3);color:var(--cream);padding:10px;border-radius:12px;width:100%;font-family:inherit;}
+
+  nav.tabs{
+    position:fixed;bottom:0;left:0;right:0;
+    background:var(--felt-dark);border-top:1px solid rgba(212,175,55,.25);
+    display:flex;justify-content:space-around;
+    padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+  }
+  nav.tabs button{
+    background:none;border:none;color:rgba(242,237,225,.55);font-family:inherit;
+    font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;padding:4px 2px;
+  }
+  nav.tabs button.active{color:var(--gold);}
+  nav.tabs button .ic{font-size:18px;}
+
+  .note{font-size:11.5px;color:rgba(242,237,225,.45);text-align:center;margin-top:18px;line-height:1.5;}
+  .pct-badge{display:inline-block;background:rgba(212,175,55,.18);color:var(--gold);border-radius:8px;padding:2px 7px;font-size:12px;font-weight:700;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<nav class="tabs">
+  <button onclick="showScreen('home')" data-r="home"><span class="ic">🏠</span>Home</button>
+  <button onclick="showScreen('rfi')" data-r="rfi"><span class="ic">♠️</span>RFI</button>
+  <button onclick="showScreen('vsopen')" data-r="vsopen"><span class="ic">🎯</span>Vs Open</button>
+  <button onclick="showScreen('bbdef')" data-r="bbdef"><span class="ic">🛡️</span>BB Def</button>
+  <button onclick="showScreen('postflop')" data-r="postflop"><span class="ic">🃏</span>Board</button>
+  <button onclick="showScreen('odds')" data-r="odds"><span class="ic">🎲</span>Odds</button>
+</nav>
+
+<script>
+/* ---------- Hand table (Chen-formula ranked, 169 types) ---------- */
+const RANKS = ['A','K','Q','J','T','9','8','7','6','5','4','3','2'];
+const RVAL  = {A:14,K:13,Q:12,J:11,T:10,9:9,8:8,7:7,6:6,5:5,4:4,3:3,2:2};
+
+function highCardPts(n){
+  if(n===14) return 10;
+  if(n===13) return 8;
+  if(n===12) return 7;
+  if(n===11) return 6;
+  return n/2;
+}
+function chenScore(highN, lowN, suited, pair){
+  let score;
+  if(pair){ score = Math.max(highCardPts(highN)*2, 5); }
+  else {
+    score = highCardPts(highN);
+    if(suited) score += 2;
+    const gap = highN - lowN - 1;
+    if(gap===1) score -= 1;
+    else if(gap===2) score -= 2;
+    else if(gap===3) score -= 4;
+    else if(gap>=4) score -= 5;
+    if(gap<=1 && highN<=11) score += 1; // straight-potential bonus (both cards Jack or lower)
+  }
+  return Math.ceil(score*2)/2;
+}
+
+const ALL_HANDS = [];
+for(let i=0;i<13;i++){
+  for(let j=i;j<13;j++){
+    const hi=RANKS[i], lo=RANKS[j], hiN=RVAL[hi], loN=RVAL[lo];
+    if(i===j){
+      ALL_HANDS.push({label:hi+hi, r1:hi, r2:lo, pair:true, suited:false, combos:6, score:chenScore(hiN,loN,false,true)});
+    } else {
+      ALL_HANDS.push({label:hi+lo+'s', r1:hi, r2:lo, pair:false, suited:true, combos:4, score:chenScore(hiN,loN,true,false)});
+      ALL_HANDS.push({label:hi+lo+'o', r1:hi, r2:lo, pair:false, suited:false, combos:12, score:chenScore(hiN,loN,false,false)});
+    }
+  }
+}
+const TOTAL_COMBOS = 1326;
+const RANKED = [...ALL_HANDS].sort((a,b)=> b.score-a.score || b.combos-a.combos || a.label.localeCompare(b.label));
+(function assignPercentiles(){
+  let cum=0;
+  for(const h of RANKED){ cum += h.combos; h.percentile = cum/TOTAL_COMBOS*100; }
+})();
+
+function randomHand(){
+  let r = Math.random()*TOTAL_COMBOS, cum=0;
+  for(const h of ALL_HANDS){ cum+=h.combos; if(r<=cum) return h; }
+  return ALL_HANDS[ALL_HANDS.length-1];
+}
+function inRange(hand, pct){ return hand.percentile <= pct; }
+
+const SUITS = [
+  {c:'s',sym:'♠',red:false},{c:'h',sym:'♥',red:true},{c:'d',sym:'♦',red:true},{c:'c',sym:'♣',red:false}
+];
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function assignSuits(hand){
+  if(hand.pair){
+    const a=pick(SUITS); let b=pick(SUITS); while(b.c===a.c) b=pick(SUITS);
+    return [a,b];
+  } else if(hand.suited){
+    const a=pick(SUITS); return [a,a];
+  } else {
+    const a=pick(SUITS); let b=pick(SUITS); while(b.c===a.c) b=pick(SUITS);
+    return [a,b];
+  }
+}
+function cardHTML(rank, suit){
+  return `<div class="card-face"><span class="r ${suit.red?'red':''}">${rank}</span><span class="s ${suit.red?'red':''}">${suit.sym}</span></div>`;
+}
+function handHTML(hand){
+  const [s1,s2] = assignSuits(hand);
+  return `<div class="hand-row">${cardHTML(hand.r1,s1)}${cardHTML(hand.r2,s2)}</div>`;
+}
+
+/* ---------- Position tables ---------- */
+const RFI_PCT   = {UTG:15, MP:18, CO:27, BTN:45, SB:35};
+const BBDEF_PCT = {UTG:22, MP:27, CO:35, BTN:48, SB:55};
+const PF_ORDER  = ['UTG','MP','CO','BTN','SB','BB'];
+const POST_ORDER= ['SB','BB','UTG','MP','CO','BTN'];
+const VALUE_3B_VSOPEN = 6;
+const VALUE_3B_BB = 7;
+
+/* ---------- Stats ---------- */
+const stats = {
+  rfi:{c:0,t:0}, vsopen:{c:0,t:0}, bbdef:{c:0,t:0}, postflop:{c:0,t:0}, odds:{c:0,t:0}
+};
+function record(key, ok){ stats[key].t++; if(ok) stats[key].c++; }
+function acc(key){ const s=stats[key]; return s.t? Math.round(s.c/s.t*100):0; }
+
+/* ---------- Router ---------- */
+let route='home';
+let rfiCur=null, vsOpenCur=null, bbDefCur=null, postflopCur=null, oddsCur=null;
+let postflopHistory=[];
+
+function showScreen(r){ route=r; render(); }
+
+function scoreChip(key){
+  const s=stats[key];
+  return `<div class="chip">🪙 ${s.c}/${s.t}</div>`;
+}
+
+function render(){
+  const app = document.getElementById('app');
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.r===route));
+  if(route==='home') app.innerHTML = renderHome();
+  else if(route==='rfi'){ if(!rfiCur) newRFI(false); app.innerHTML = renderRFI(); }
+  else if(route==='vsopen'){ if(!vsOpenCur) newVsOpen(false); app.innerHTML = renderVsOpen(); }
+  else if(route==='bbdef'){ if(!bbDefCur) newBBDef(false); app.innerHTML = renderBBDef(); }
+  else if(route==='postflop'){ if(!postflopCur) newPostflop(false); app.innerHTML = renderPostflop(); }
+  else if(route==='odds'){ if(!oddsCur) newOdds(false); app.innerHTML = renderOdds(); }
+  else if(route==='stats') app.innerHTML = renderStats();
+}
+
+function renderHome(){
+  return `
+  <div class="topbar">
+    <div class="brand"><span class="mark">♠</span><h1>Range Rail</h1></div>
+  </div>
+  <div class="sub">Pick a drill. Every hand is dealt fresh — quiz yourself and check the math.</div>
+  <div class="grid">
+    <button class="tile" onclick="showScreen('rfi')"><span class="ic">♠️</span><b>Preflop RFI</b><span>Raise-first-in by seat</span></button>
+    <button class="tile" onclick="showScreen('vsopen')"><span class="ic">🎯</span><b>Vs Open</b><span>Fold / call / 3-bet</span></button>
+    <button class="tile" onclick="showScreen('bbdef')"><span class="ic">🛡️</span><b>BB Defense</b><span>Defend from the blind</span></button>
+    <button class="tile" onclick="showScreen('postflop')"><span class="ic">🃏</span><b>Board Play</b><span>C-bet & sizing spots</span></button>
+    <button class="tile" onclick="showScreen('odds')"><span class="ic">🎲</span><b>Odds & Outs</b><span>Pot odds, equity, outs</span></button>
+    <button class="tile" onclick="showScreen('stats')"><span class="ic">📊</span><b>Session Stats</b><span>Accuracy by drill</span></button>
+  </div>
+  <div class="note">Ranges are simplified 6-max, 100bb approximations (Chen-formula ranked) for training purposes — not solver-exact. Add this page to your Home Screen for an app-like icon. Stats reset when the page reloads.</div>
+  `;
+}
+
+/* ---------- Drill 1: RFI ---------- */
+function newRFI(doRender){
+  const pos = pick(Object.keys(RFI_PCT));
+  const hand = randomHand();
+  rfiCur = {pos, hand, answered:false};
+  if(doRender!==false) render();
+}
+function answerRFI(choice){
+  if(rfiCur.answered) return;
+  const threshold = RFI_PCT[rfiCur.pos];
+  const should = inRange(rfiCur.hand, threshold) ? 'Raise' : 'Fold';
+  const ok = choice===should;
+  rfiCur.answered=true; rfiCur.choice=choice; rfiCur.correct=should; rfiCur.ok=ok;
+  record('rfi', ok);
+  render();
+}
+function renderRFI(){
+  const c = rfiCur;
+  const pctStr = c.hand.percentile.toFixed(1);
+  let fb='';
+  if(c.answered){
+    fb = `<div class="feedback ${c.ok?'good':'bad'}">
+      <b>${c.ok?'Correct':'Not quite'} — standard play: ${c.correct}</b>
+      ${c.hand.label} ranks in the top <span class="pct-badge">${pctStr}%</span> of hands. The ${c.pos} opening range is roughly the top ${RFI_PCT[c.pos]}%, so the approx. GTO line is to ${c.correct.toLowerCase()}.
+    </div>
+    <button class="next-btn" onclick="newRFI()">Next hand →</button>`;
+  }
+  return `
+  ${header('Preflop RFI', 'rfi')}
+  <div class="scenario">
+    <div class="scenario-title">You are in the ${c.pos}. Folded to you.</div>
+    ${handHTML(c.hand)}
+    <div class="scenario-main">${c.hand.label}</div>
+    <div class="scenario-meta">Raise-first-in, or fold?</div>
+  </div>
+  <div class="options">
+    <div class="opt-row">
+      <button class="answer fold" ${c.answered?'disabled':''} onclick="answerRFI('Fold')">Fold</button>
+      <button class="answer gold" ${c.answered?'disabled':''} onclick="answerRFI('Raise')">Raise</button>
+    </div>
+  </div>
+  ${fb}
+  `;
+}
+
+/* ---------- Drill 2: Vs Open ---------- */
+function newVsOpen(doRender){
+  const openers = ['UTG','MP','CO','BTN'];
+  const opener = pick(openers);
+  const oIdx = PF_ORDER.indexOf(opener);
+  const laterNonBB = PF_ORDER.slice(oIdx+1, 5); // exclude BB (index 5)
+  const hero = pick(laterNonBB);
+  const hand = randomHand();
+  const inPos = POST_ORDER.indexOf(hero) > POST_ORDER.indexOf(opener);
+  vsOpenCur = {opener, hero, hand, inPos, answered:false};
+  if(doRender!==false) render();
+}
+function vsOpenSolve(cur){
+  const continuing = cur.inPos ? 25 : 16;
+  if(inRange(cur.hand, VALUE_3B_VSOPEN)) return {ans:'3-Bet', continuing};
+  if(inRange(cur.hand, continuing)) return {ans:'Call', continuing};
+  return {ans:'Fold', continuing};
+}
+function answerVsOpen(choice){
+  if(vsOpenCur.answered) return;
+  const {ans, continuing} = vsOpenSolve(vsOpenCur);
+  const ok = choice===ans;
+  vsOpenCur.answered=true; vsOpenCur.choice=choice; vsOpenCur.correct=ans; vsOpenCur.ok=ok; vsOpenCur.continuing=continuing;
+  record('vsopen', ok);
+  render();
+}
+function renderVsOpen(){
+  const c = vsOpenCur;
+  const pctStr = c.hand.percentile.toFixed(1);
+  let fb='';
+  if(c.answered){
+    fb = `<div class="feedback ${c.ok?'good':'bad'}">
+      <b>${c.ok?'Correct':'Not quite'} — standard play: ${c.correct}</b>
+      ${c.hand.label} ranks in the top <span class="pct-badge">${pctStr}%</span> of hands. You're ${c.inPos?'in position':'out of position'} (${c.hero} vs ${c.opener}'s open), where a typical continuing range is about the top ${c.continuing}% (value 3-bets ~top ${VALUE_3B_VSOPEN}%). Approx. line: ${c.correct}.
+    </div>
+    <button class="next-btn" onclick="newVsOpen()">Next hand →</button>`;
+  }
+  return `
+  ${header('Vs Open', 'vsopen')}
+  <div class="scenario">
+    <div class="scenario-title">${c.opener} raises. You're in the ${c.hero}${c.inPos?' (in position)':' (out of position)'}.</div>
+    ${handHTML(c.hand)}
+    <div class="scenario-main">${c.hand.label}</div>
+    <div class="scenario-meta">Fold, call, or 3-bet?</div>
+  </div>
+  <div class="options">
+    <div class="opt-row">
+      <button class="answer fold" ${c.answered?'disabled':''} onclick="answerVsOpen('Fold')">Fold</button>
+      <button class="answer" ${c.answered?'disabled':''} onclick="answerVsOpen('Call')">Call</button>
+      <button class="answer gold" ${c.answered?'disabled':''} onclick="answerVsOpen('3-Bet')">3-Bet</button>
+    </div>
+  </div>
+  ${fb}
+  `;
+}
+
+/* ---------- Drill 3: BB Defense ---------- */
+function newBBDef(doRender){
+  const opener = pick(Object.keys(BBDEF_PCT));
+  const hand = randomHand();
+  bbDefCur = {opener, hand, answered:false};
+  if(doRender!==false) render();
+}
+function bbDefSolve(cur){
+  const defend = BBDEF_PCT[cur.opener];
+  if(inRange(cur.hand, VALUE_3B_BB)) return {ans:'3-Bet', defend};
+  if(inRange(cur.hand, defend)) return {ans:'Call', defend};
+  return {ans:'Fold', defend};
+}
+function answerBBDef(choice){
+  if(bbDefCur.answered) return;
+  const {ans, defend} = bbDefSolve(bbDefCur);
+  const ok = choice===ans;
+  bbDefCur.answered=true; bbDefCur.choice=choice; bbDefCur.correct=ans; bbDefCur.ok=ok; bbDefCur.defend=defend;
+  record('bbdef', ok);
+  render();
+}
+function renderBBDef(){
+  const c = bbDefCur;
+  const pctStr = c.hand.percentile.toFixed(1);
+  let fb='';
+  if(c.answered){
+    fb = `<div class="feedback ${c.ok?'good':'bad'}">
+      <b>${c.ok?'Correct':'Not quite'} — standard play: ${c.correct}</b>
+      ${c.hand.label} ranks in the top <span class="pct-badge">${pctStr}%</span> of hands. Facing a ${c.opener} open, the Big Blind's approx. defend range (call+3bet) is about the top ${c.defend}% (value 3-bets ~top ${VALUE_3B_BB}%). Approx. line: ${c.correct}.
+    </div>
+    <button class="next-btn" onclick="newBBDef()">Next hand →</button>`;
+  }
+  return `
+  ${header('BB Defense', 'bbdef')}
+  <div class="scenario">
+    <div class="scenario-title">${c.opener} raises. You're in the Big Blind.</div>
+    ${handHTML(c.hand)}
+    <div class="scenario-main">${c.hand.label}</div>
+    <div class="scenario-meta">Fold, call, or 3-bet?</div>
+  </div>
+  <div class="options">
+    <div class="opt-row">
+      <button class="answer fold" ${c.answered?'disabled':''} onclick="answerBBDef('Fold')">Fold</button>
+      <button class="answer" ${c.answered?'disabled':''} onclick="answerBBDef('Call')">Call</button>
+      <button class="answer gold" ${c.answered?'disabled':''} onclick="answerBBDef('3-Bet')">3-Bet</button>
+    </div>
+  </div>
+  ${fb}
+  `;
+}
+
+/* ---------- Drill 4: Postflop board play ---------- */
+const POSTFLOP_BANK = [
+  {board:"K♠ 7♦ 2♣", texture:"Dry, rainbow", pos:"In position", cat:"Overpair (JJ–QQ)",
+   opts:["Bet small (33%)","Bet big (75%)","Check"], correct:0,
+   explain:"On dry, low-connectivity boards your range crushes theirs — a small bet extracts value from worse pairs and overcards cheaply while keeping their bluffs in."},
+  {board:"J♥ T♥ 4♠", texture:"Wet, two-tone", pos:"In position", cat:"Nut flush draw + gutshot",
+   opts:["Bet big (75%)","Check","Bet small (33%)"], correct:0,
+   explain:"Wet boards call for bigger semi-bluff sizing to charge draws and build the pot for the times you complete your hand."},
+  {board:"9♣ 9♠ 4♦", texture:"Paired, dry", pos:"Out of position", cat:"Air / no equity",
+   opts:["Bet small (33%)","Check","Bet big (75%)"], correct:1,
+   explain:"Paired boards rarely hit either range hard. Without equity or much fold equity out of position, checking preserves chips for a better spot."},
+  {board:"A♦ K♣ 6♠", texture:"Dry, ace-high", pos:"In position", cat:"Missed hand (low pair)",
+   opts:["Bet small (33%)","Check","Bet big (75%)"], correct:0,
+   explain:"Preflop raisers hold a big share of Ax/Kx here, so a small c-bet leverages range advantage even with a weak holding."},
+  {board:"8♠ 7♠ 6♥", texture:"Wet, connected", pos:"Out of position", cat:"Top pair, weak kicker",
+   opts:["Bet big (75%)","Check","Bet small (33%)"], correct:1,
+   explain:"Very connected boards favor the caller's range. A marginal made hand out of position often prefers to check and control the pot."},
+  {board:"Q♦ Q♠ 8♣", texture:"Paired", pos:"In position", cat:"Overpair (KK+)",
+   opts:["Bet small (33%)","Check","Bet big (75%)"], correct:0,
+   explain:"A big overpair still wants chips in on a paired board — a small bet keeps worse pairs and Qx around without folding out too much equity."},
+  {board:"5♥ 4♥ 3♥", texture:"Monotone", pos:"Out of position", cat:"One pair, no flush card",
+   opts:["Bet big (75%)","Check","Bet small (33%)"], correct:1,
+   explain:"Monotone boards are dangerous for one-pair hands, especially out of position with no flush card yourself — checking is the safer line."},
+  {board:"T♠ 9♦ 2♣", texture:"Dry, disconnected", pos:"In position", cat:"Ace-high / air",
+   opts:["Bet small (33%)","Check","Bet big (75%)"], correct:0,
+   explain:"Rainbow, low-card boards favor the preflop aggressor's range — a small, frequent c-bet is standard even holding air."},
+  {board:"J♦ 9♦ 8♦", texture:"Monotone, connected", pos:"In position", cat:"Set (bottom set)",
+   opts:["Bet big (75%)","Check","Bet small (33%)"], correct:0,
+   explain:"A strong made hand on a scary, drawy monotone board should bet big to charge all the flush and straight draws."},
+  {board:"6♣ 6♦ 2♠", texture:"Paired, dry", pos:"In position", cat:"Two overcards",
+   opts:["Bet small (33%)","Check","Bet big (75%)"], correct:0,
+   explain:"Low paired boards rarely connect with either player; in position you can bet small as a profitable range bet/semi-bluff."},
+  {board:"A♠ J♦ 4♣", texture:"Dry, ace-high", pos:"Out of position", cat:"Middle pair",
+   opts:["Bet big (75%)","Bet small (33%)","Check"], correct:2,
+   explain:"Out of position with only a middle pair on an ace-high board where you're often behind Ax, checking is the disciplined line."},
+  {board:"7♥ 6♠ 5♦", texture:"Dry-ish, connected", pos:"In position", cat:"Overpair (AA/KK)",
+   opts:["Bet small (33%)","Check","Bet big (75%)"], correct:2,
+   explain:"This board smashes calling ranges with lots of straight and pair-plus-draw combos, so a bigger bet protects your overpair and still gets called by worse."}
+];
+function newPostflop(doRender){
+  let idx;
+  do { idx = Math.floor(Math.random()*POSTFLOP_BANK.length); }
+  while(POSTFLOP_BANK.length>3 && postflopHistory.includes(idx));
+  postflopHistory.push(idx); if(postflopHistory.length>3) postflopHistory.shift();
+  postflopCur = {...POSTFLOP_BANK[idx], answered:false};
+  if(doRender!==false) render();
+}
+function answerPostflop(i){
+  if(postflopCur.answered) return;
+  const ok = i===postflopCur.correct;
+  postflopCur.answered=true; postflopCur.picked=i; postflopCur.ok=ok;
+  record('postflop', ok);
+  render();
+}
+function renderPostflop(){
+  const c = postflopCur;
+  let fb='';
+  if(c.answered){
+    fb = `<div class="feedback ${c.ok?'good':'bad'}">
+      <b>${c.ok?'Correct':'Not quite'} — standard play: ${c.opts[c.correct]}</b>
+      ${c.explain}
+    </div>
+    <button class="next-btn" onclick="newPostflop()">Next spot →</button>`;
+  }
+  const btns = c.opts.map((o,i)=>{
+    let cls='answer';
+    if(c.answered && i===c.correct) cls+=' gold correctPick';
+    else if(c.answered && i===c.picked) cls+=' wrongPick';
+    return `<button class="${cls}" ${c.answered?'disabled':''} onclick="answerPostflop(${i})">${o}</button>`;
+  }).join('');
+  return `
+  ${header('Board Play', 'postflop')}
+  <div class="scenario">
+    <div class="scenario-title">Board texture: ${c.texture}</div>
+    <div class="scenario-main">${c.board}</div>
+    <div class="scenario-meta">${c.pos} · Your hand: ${c.cat}</div>
+  </div>
+  <div class="options">${btns}</div>
+  ${fb}
+  <div class="note">Heuristic-based training spots (standard c-bet/sizing theory), not solver-exact frequencies.</div>
+  `;
+}
+
+/* ---------- Drill 5: Odds & Outs ---------- */
+const OUTS_BANK = [
+  {name:"Gutshot straight draw", outs:4},
+  {name:"Two live overcards", outs:6},
+  {name:"Open-ended straight draw", outs:8},
+  {name:"Flush draw", outs:9},
+  {name:"Straight + flush combo draw", outs:15},
+  {name:"Set drawing to a full house/quads", outs:10},
+  {name:"Pair drawing to trips/full house", outs:10}
+];
+function equityFromOuts(outs, cardsToCome){
+  let eq = cardsToCome===2 ? (outs<=8? outs*4 : outs*4-(outs-8)) : outs*2;
+  return Math.max(0, Math.min(100, Math.round(eq)));
+}
+function roundTo10(n){ return Math.round(n/10)*10; }
+function newOdds(doRender){
+  const kind = pick(['equity','potodds','required']);
+  const draw = pick(OUTS_BANK);
+  const street = pick(['flop','turn']);
+  const cardsToCome = street==='flop' ? 2 : 1;
+  const pot = roundTo10(20 + Math.random()*180);
+  const bet = roundTo10(pot*(0.3+Math.random()*0.7));
+  const potTotal = pot+bet;
+  const reqEq = Math.round(bet/(potTotal+bet)*100);
+  const heroEq = equityFromOuts(draw.outs, cardsToCome);
+
+  let mc = [];
+  if(kind==='equity'){
+    const correct = heroEq;
+    mc = shuffleMC(correct, [correct-8,correct+8,correct+16]);
+  } else if(kind==='required'){
+    const correct = reqEq;
+    mc = shuffleMC(correct, [correct-8,correct+7,correct+15]);
+  }
+  oddsCur = {kind, draw, street, cardsToCome, pot, bet, potTotal, reqEq, heroEq, mc, answered:false};
+  if(doRender!==false) render();
+}
+function shuffleMC(correct, distractors){
+  const vals = new Set([correct]);
+  for(const d of distractors){ let v=Math.max(1,Math.min(99,d)); while(vals.has(v)) v++; vals.add(v); }
+  const arr = [...vals].sort(()=>Math.random()-0.5);
+  return {values:arr, correctValue:correct};
+}
+function answerOddsMC(val){
+  if(oddsCur.answered) return;
+  const correctVal = oddsCur.kind==='equity'? oddsCur.heroEq : oddsCur.reqEq;
+  const ok = val===correctVal;
+  oddsCur.answered=true; oddsCur.picked=val; oddsCur.ok=ok;
+  record('odds', ok);
+  render();
+}
+function answerOddsCallFold(choice){
+  if(oddsCur.answered) return;
+  const should = oddsCur.heroEq >= oddsCur.reqEq ? 'Call' : 'Fold';
+  const ok = choice===should;
+  oddsCur.answered=true; oddsCur.choice=choice; oddsCur.correct=should; oddsCur.ok=ok;
+  record('odds', ok);
+  render();
+}
+function renderOdds(){
+  const c = oddsCur;
+  const streetLabel = c.street==='flop' ? 'on the flop (two cards to come)' : 'on the turn (one card to come)';
+  let body='', fb='';
+
+  if(c.kind==='potodds'){
+    body = `
+    <div class="scenario">
+      <div class="scenario-title">Pot Odds — Call or Fold</div>
+      <div class="scenario-main">Pot: $${c.pot} · Opponent bets $${c.bet}</div>
+      <div class="scenario-meta">You hold a ${c.draw.name} ${streetLabel}.</div>
+    </div>
+    <div class="options">
+      <div class="opt-row">
+        <button class="answer fold" ${c.answered?'disabled':''} onclick="answerOddsCallFold('Fold')">Fold</button>
+        <button class="answer gold" ${c.answered?'disabled':''} onclick="answerOddsCallFold('Call')">Call</button>
+      </div>
+    </div>`;
+    if(c.answered){
+      fb = `<div class="feedback ${c.ok?'good':'bad'}">
+        <b>${c.ok?'Correct':'Not quite'} — standard play: ${c.correct}</b>
+        Pot after the bet is $${c.potTotal + c.bet} total to win by calling $${c.bet}, so you need about <span class="pct-badge">${c.reqEq}%</span> equity to break even. A ${c.draw.name} (${c.draw.outs} outs) has roughly <span class="pct-badge">${c.heroEq}%</span> equity ${streetLabel}. ${c.heroEq>=c.reqEq? 'Enough equity to call.':'Not enough equity — fold.'}
+      </div>
+      <button class="next-btn" onclick="newOdds()">Next question →</button>`;
+    }
+  } else if(c.kind==='equity'){
+    body = `
+    <div class="scenario">
+      <div class="scenario-title">Outs → Equity</div>
+      <div class="scenario-main">${c.draw.name} (${c.draw.outs} outs)</div>
+      <div class="scenario-meta">Roughly what's your equity ${streetLabel}?</div>
+    </div>
+    <div class="options">
+      <div class="opt-row">
+        ${c.mc.values.map(v=>`<button class="answer" ${c.answered?'disabled':''} onclick="answerOddsMC(${v})">${v}%</button>`).join('')}
+      </div>
+    </div>`;
+    if(c.answered){
+      const ok = c.picked===c.heroEq;
+      fb = `<div class="feedback ${ok?'good':'bad'}">
+        <b>${ok?'Correct':'Not quite'} — closest estimate: ${c.heroEq}%</b>
+        Rule of thumb: ${c.cardsToCome===2? 'outs × 4 (two cards to come, minus a touch above 8 outs)':'outs × 2 (one card to come)'}. With ${c.draw.outs} outs that's about <span class="pct-badge">${c.heroEq}%</span> equity.
+      </div>
+      <button class="next-btn" onclick="newOdds()">Next question →</button>`;
+    }
+  } else {
+    body = `
+    <div class="scenario">
+      <div class="scenario-title">Required Equity to Call</div>
+      <div class="scenario-main">Pot: $${c.pot} · Opponent bets $${c.bet}</div>
+      <div class="scenario-meta">What equity do you need to call profitably?</div>
+    </div>
+    <div class="options">
+      <div class="opt-row">
+        ${c.mc.values.map(v=>`<button class="answer" ${c.answered?'disabled':''} onclick="answerOddsMC(${v})">${v}%</button>`).join('')}
+      </div>
+    </div>`;
+    if(c.answered){
+      const ok = c.picked===c.reqEq;
+      fb = `<div class="feedback ${ok?'good':'bad'}">
+        <b>${ok?'Correct':'Not quite'} — required equity: ${c.reqEq}%</b>
+        Required equity = call ÷ (final pot + call) = $${c.bet} ÷ ($${c.potTotal}+$${c.bet}) ≈ <span class="pct-badge">${c.reqEq}%</span>.
+      </div>
+      <button class="next-btn" onclick="newOdds()">Next question →</button>`;
+    }
+  }
+
+  return `${header('Odds & Outs', 'odds')}${body}${fb}`;
+}
+
+/* ---------- Stats screen ---------- */
+function renderStats(){
+  const rows = [
+    ['Preflop RFI','rfi'], ['Vs Open','vsopen'], ['BB Defense','bbdef'], ['Board Play','postflop'], ['Odds & Outs','odds']
+  ].map(([label,key])=>`
+    <div class="stat-row"><span>${label}</span><span><b>${stats[key].c}/${stats[key].t}</b> &nbsp; (${acc(key)}%)</span></div>
+  `).join('');
+  return `
+  ${header('Session Stats', 'stats', true)}
+  <div class="stats-list">${rows}</div>
+  <button class="reset-btn" onclick="resetStats()">Reset session stats</button>
+  <div class="note">Stats are kept in memory for this session only and reset on page reload.</div>
+  `;
+}
+function resetStats(){
+  Object.keys(stats).forEach(k=>{stats[k].c=0;stats[k].t=0;});
+  render();
+}
+
+/* ---------- Shared header ---------- */
+function header(title, key, noChip){
+  return `
+  <div class="topbar">
+    <div class="brand"><button class="back-link" onclick="showScreen('home')">← ${title}</button></div>
+    ${noChip? '' : scoreChip(key)}
+  </div>`;
+}
+
+render();
+</script>
+</body>
+</html>
